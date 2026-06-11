@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filme da Noite — Felipe & Mariana</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose:      #C9748A;
+    --rose-light:#F5E6EA;
+    --rose-deep: #9B4E63;
+    --blush:     #F9EFF2;
+    --gold:      #C8965A;
+    --text:      #2C1A22;
+    --muted:     #7A5A65;
+    --white:     #FDFAF9;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--blush);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+    overflow-x: hidden;
+  }
+
+  /* back */
+  .back {
+    position: fixed;
+    top: 14px; left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 50px;
+    border: 1px solid rgba(201,116,138,0.4);
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(6px);
+    color: var(--rose-deep);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    z-index: 10;
+    transition: background 0.2s;
+  }
+  .back:hover { background: white; }
+
+  /* petals */
+  .petals { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .petal {
+    position: absolute;
+    border-radius: 50% 0 50% 0;
+    opacity: 0;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-20px) rotate(0deg);   opacity: 0.5; }
+    100% { transform: translateY(110vh) rotate(400deg); opacity: 0; }
+  }
+
+  /* layout */
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* eyebrow */
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.6rem;
+    text-align: center;
+  }
+
+  /* title */
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 6vw, 3rem);
+    font-weight: 400;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+  h1 em { font-style: italic; color: var(--rose-deep); }
+
+  .subtitle {
+    font-size: 0.875rem;
+    font-weight: 300;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+  }
+
+  /* card */
+  .card-wrap {
+    width: 100%;
+    perspective: 1000px;
+    margin-bottom: 1.75rem;
+  }
+
+  .card {
+    width: 100%;
+    background: var(--white);
+    border-radius: 24px;
+    border: 1px solid rgba(201,116,138,0.2);
+    box-shadow: 0 8px 40px rgba(155,78,99,0.12);
+    overflow: hidden;
+    transform-origin: center center;
+    transition: transform 0.4s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s;
+  }
+  .card.flip-in  { animation: flipIn  0.45s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .card.flip-out { animation: flipOut 0.3s ease-in forwards; }
+
+  @keyframes flipOut {
+    to { transform: rotateY(90deg) scale(0.9); opacity: 0; }
+  }
+  @keyframes flipIn {
+    from { transform: rotateY(-90deg) scale(0.9); opacity: 0; }
+    to   { transform: rotateY(0deg)  scale(1);   opacity: 1; }
+  }
+
+  .card-poster {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    display: block;
+    background: var(--rose-light);
+    position: relative;
+  }
+
+  /* poster placeholder with emoji */
+  .poster-placeholder {
+    width: 100%;
+    height: 200px;
+    background: linear-gradient(135deg, #F5E6EA 0%, #FDE8EF 50%, #F0D5DF 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 4rem;
+  }
+  .poster-placeholder span {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: var(--rose);
+    text-transform: uppercase;
+  }
+
+  .card-body {
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+
+  .card-genre {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.4rem;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 0.3rem;
+  }
+
+  .card-year {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .card-desc {
+    font-size: 0.875rem;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 1.25rem;
+  }
+
+  /* stars */
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .stars { color: var(--gold); font-size: 0.85rem; letter-spacing: 1px; }
+  .pill {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--rose-light);
+    color: var(--rose-deep);
+  }
+
+  /* heart divider */
+  .heart-divider {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--rose);
+    opacity: 0.5;
+    margin-bottom: 1.75rem;
+    letter-spacing: 0.5em;
+  }
+
+  /* buttons */
+  .btn-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .btn-sortear {
+    width: 100%;
+    padding: 15px 32px;
+    border-radius: 50px;
+    border: none;
+    background: var(--rose);
+    color: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(201,116,138,0.35);
+  }
+  .btn-sortear:hover { background: var(--rose-deep); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,116,138,0.45); }
+  .btn-sortear:active { transform: translateY(0); }
+  .btn-sortear .icon { font-size: 1.1rem; animation: spin 0s linear; }
+  .btn-sortear.spinning .icon { animation: spin 0.5s linear; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .btn-visto {
+    background: transparent;
+    border: 1px solid rgba(201,116,138,0.4);
+    color: var(--rose-deep);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 400;
+    padding: 10px 24px;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-visto:hover { background: var(--rose-light); }
+
+  /* counter */
+  .counter-bar {
+    margin-top: 2rem;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+  .counter-bar strong { color: var(--rose); font-weight: 600; }
+
+  /* toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: white;
+    font-size: 13px;
+    padding: 10px 22px;
+    border-radius: 50px;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 420px) {
+    h1 { font-size: 2rem; }
+    .card-body { padding: 1.25rem 1.25rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back">← voltar</a>
+
+<div class="petals" id="petals"></div>
+
+<div class="container">
+  <p class="eyebrow">Noite de cinema</p>
+  <h1>Filme da <em>noite</em></h1>
+  <p class="subtitle">Sorteamos um romance especial para vocês dois. Não gostou? Sorteie de novo ♥</p>
+
+  <div class="card-wrap">
+    <div class="card" id="card">
+      <div class="poster-placeholder" id="poster">🎬<span>Felipe & Mariana</span></div>
+      <div class="card-body">
+        <p class="card-genre" id="cGenre">Romance</p>
+        <h2 class="card-title" id="cTitle">Pronto para sortear?</h2>
+        <p class="card-year" id="cYear">Clique no botão abaixo</p>
+        <p class="card-desc" id="cDesc">Encontre o filme perfeito para a noite de vocês. Cada sorteio revela uma história de amor especial.</p>
+        <div class="card-meta">
+          <span class="stars" id="cStars">♥ ♥ ♥ ♥ ♥</span>
+          <span class="pill" id="cDuration">— min</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="heart-divider">♥ ♥ ♥</div>
+
+  <div class="btn-row">
+    <button class="btn-sortear" id="btnSortear" onclick="sortear()">
+      <span class="icon" id="btnIcon">✦</span>
+      Sortear filme
+    </button>
+    <button class="btn-visto" id="btnVisto" onclick="marcarVisto()" style="display:none;">
+      já assistimos esse ✓
+    </button>
+  </div>
+
+  <p class="counter-bar" id="counter" style="display:none;"></p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const filmes = [
+  { titulo:"Diário de uma Paixão", ano:"2004", genero:"Romance Clássico", desc:"A história de Noah e Allie, dois jovens de mundos diferentes cujo amor atravessa anos e obstáculos. Um dos maiores romances do cinema moderno.", emoji:"📖", duracao:"123 min", estrelas:5 },
+  { titulo:"Como Eu Era Antes de Você", ano:"2016", genero:"Romance Emotivo", desc:"Louisa Clark começa a trabalhar como cuidadora de Will Traynor e os dois desenvolvem uma conexão inesperada que muda suas vidas para sempre.", emoji:"🌸", duracao:"110 min", estrelas:5 },
+  { titulo:"A Culpa é das Estrelas", ano:"2014", genero:"Romance Jovem", desc:"Hazel e Gus se conhecem em um grupo de apoio e se apaixonam. Uma história sobre viver plenamente mesmo diante das adversidades.", emoji:"⭐", duracao:"125 min", estrelas:5 },
+  { titulo:"Simplesmente Amor", ano:"2003", genero:"Comédia Romântica", desc:"Dez histórias de amor entrelaçadas em Londres ao redor do Natal. Engraçado, emocionante e irresistível.", emoji:"🎄", duracao:"135 min", estrelas:5 },
+  { titulo:"Quando Harry Encontrou Sally", ano:"1989", genero:"Comédia Romântica", desc:"Harry e Sally se perguntam se homens e mulheres podem ser só amigos. Uma das comédias românticas mais amadas de todos os tempos.", emoji:"🗽", duracao:"96 min", estrelas:5 },
+  { titulo:"Titanic", ano:"1997", genero:"Romance Épico", desc:"Jack e Rose se conhecem a bordo do Titanic e vivem uma paixão intensa. Uma história de amor imortal.", emoji:"🚢", duracao:"195 min", estrelas:5 },
+  { titulo:"Orgulho e Preconceito", ano:"2005", genero:"Romance Clássico", desc:"Elizabeth Bennet e o Sr. Darcy brigam, se entendem mal e se apaixonam numa das histórias de amor mais icônicas da literatura.", emoji:"🌹", duracao:"127 min", estrelas:5 },
+  { titulo:"Lalaland", ano:"2016", genero:"Musical Romântico", desc:"Uma atriz aspirante e um pianista de jazz se apaixonam em Los Angeles, sonhando juntos enquanto a vida os desafia.", emoji:"🎷", duracao:"128 min", estrelas:5 },
+  { titulo:"Antes do Amanhecer", ano:"1995", genero:"Romance Indie", desc:"Jesse e Céline se conhecem num trem e passam uma noite inteira conversando por Viena. Intimista e absolutamente encantador.", emoji:"🌙", duracao:"101 min", estrelas:5 },
+  { titulo:"Cinquenta Tons de Cinza", ano:"2015", genero:"Romance Intenso", desc:"Anastasia Steele conhece o enigmático empresário Christian Grey e entra num relacionamento cheio de paixão e mistério.", emoji:"🖤", duracao:"125 min", estrelas:4 },
+  { titulo:"O Amor não Tira Férias", ano:"2006", genero:"Comédia Romântica", desc:"Duas mulheres em sofrimento trocam de casa nas férias de Natal e ambas encontram o amor de forma inesperada.", emoji:"🏡", duracao:"135 min", estrelas:5 },
+  { titulo:"Querido John", ano:"2010", genero:"Romance Dramático", desc:"John, um soldado, se apaixona por Savannah durante as férias. Com ele de volta ao serviço, mantêm o amor por cartas.", emoji:"✉️", duracao:"108 min", estrelas:4 },
+  { titulo:"P.S. Eu Te Amo", ano:"2007", genero:"Romance Emotivo", desc:"Holly perde o marido Gerry mas descobre que ele deixou cartas para ajudá-la a seguir em frente. Prepare os lenços.", emoji:"💌", duracao:"126 min", estrelas:4 },
+  { titulo:"Crepúsculo", ano:"2008", genero:"Romance Sobrenatural", desc:"Bella Swan se muda para Forks e se apaixona por Edward Cullen, um vampiro. Intenso e inesquecível.", emoji:"🌑", duracao:"122 min", estrelas:4 },
+  { titulo:"Razão e Sensibilidade", ano:"1995", genero:"Romance Clássico", desc:"As irmãs Dashwood navegam pelo amor e pela sociedade inglesa do século XIX. Adaptação deslumbrante de Jane Austen.", emoji:"🪶", duracao:"136 min", estrelas:5 },
+  { titulo:"Um Lugar Chamado Notting Hill", ano:"1999", genero:"Comédia Romântica", desc:"Um livreiro londrino comum se apaixona por uma das maiores estrelas de Hollywood. Charmoso e inesquecível.", emoji:"🎬", duracao:"124 min", estrelas:5 },
+  { titulo:"Para Todos os Garotos que Amei", ano:"2018", genader:"Romance Adolescente", genero:"Romance Adolescente", desc:"Lara Jean vê suas cartas secretas de amor serem enviadas aos destinatários sem querer. Delicioso e encantador.", emoji:"💐", duracao:"99 min", estrelas:4 },
+  { titulo:"Mamma Mia!", ano:"2008", genero:"Musical Romântico", desc:"Sophie quer descobrir quem é seu pai antes do casamento e convida três candidatos. Alegre, colorido e impossível não sorrir.", emoji:"🎤", duracao:"108 min", estrelas:4 },
+  { titulo:"O Segredo dos Seus Olhos", ano:"2009", genero:"Romance Dramático", desc:"Um romance proibido e uma investigação de assassinato se entrelaçam numa história de amor que transcende décadas. Vencedor do Oscar.", emoji:"🔍", duracao:"129 min", estrelas:5 },
+  { titulo:"Atonement", ano:"2007", genero:"Romance Trágico", desc:"Um mal-entendido separa para sempre dois amantes na Inglaterra da Segunda Guerra Mundial. Devastadoramente belo.", emoji:"🕊️", duracao:"123 min", estrelas:5 },
+];
+
+let vistos = JSON.parse(localStorage.getItem('fm_vistos') || '[]');
+let atual = null;
+let sorteados = 0;
+
+function disponíveis() {
+  return filmes.filter(f => !vistos.includes(f.titulo));
+}
+
+function sortear() {
+  const pool = disponíveis();
+  if (pool.length === 0) {
+    showToast('Vocês assistiram todos! Resetando a lista ♥');
+    vistos = [];
+    localStorage.removeItem('fm_vistos');
+    atualizarCounter();
+  }
+
+  const pool2 = disponíveis().filter(f => !atual || f.titulo !== atual.titulo);
+  const escolha = pool2[Math.floor(Math.random() * pool2.length)];
+  
+  const btn = document.getElementById('btnSortear');
+  const icon = document.getElementById('btnIcon');
+  btn.classList.add('spinning');
+  icon.style.animation = 'none';
+  void icon.offsetWidth;
+  icon.style.animation = 'spin 0.5s linear';
+
+  const card = document.getElementById('card');
+  card.classList.remove('flip-in');
+  card.classList.add('flip-out');
+
+  setTimeout(() => {
+    atual = escolha;
+    sorteados++;
+    renderCard(escolha);
+    card.classList.remove('flip-out');
+    card.classList.add('flip-in');
+    document.getElementById('btnVisto').style.display = 'block';
+    atualizarCounter();
+    btn.classList.remove('spinning');
+    btn.textContent = '';
+    const newIcon = document.createElement('span');
+    newIcon.className = 'icon';
+    newIcon.id = 'btnIcon';
+    newIcon.textContent = '✦';
+    btn.appendChild(newIcon);
+    btn.append(' Sortear outro');
+  }, 320);
+}
+
+function renderCard(f) {
+  document.getElementById('cGenre').textContent = f.genero;
+  document.getElementById('cTitle').textContent = f.titulo;
+  document.getElementById('cYear').textContent = f.ano + ' · ' + f.duracao;
+  document.getElementById('cDesc').textContent = f.desc;
+  document.getElementById('cDuration').textContent = f.duracao;
+
+  const estrelas = '♥ '.repeat(f.estrelas).trim() + (f.estrelas < 5 ? ' ♡' : '');
+  document.getElementById('cStars').textContent = estrelas;
+
+  const poster = document.getElementById('poster');
+  poster.innerHTML = `<span style="font-size:4rem">${f.emoji}</span><span>${f.titulo}</span>`;
+}
+
+function marcarVisto() {
+  if (!atual) return;
+  if (!vistos.includes(atual.titulo)) {
+    vistos.push(atual.titulo);
+    localStorage.setItem('fm_vistos', JSON.stringify(vistos));
+  }
+  showToast('Marcado como visto ✓');
+  document.getElementById('btnVisto').style.display = 'none';
+  atualizarCounter();
+}
+
+function atualizarCounter() {
+  const el = document.getElementById('counter');
+  const v = vistos.length;
+  if (v > 0) {
+    el.style.display = 'block';
+    el.innerHTML = `<strong>${v}</strong> de ${filmes.length} filmes já assistidos ♥`;
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Pétalas
+const pe = document.getElementById('petals');
+const colors = ['#C9748A','#E8A0B0','#D4849A','#F2C4CF'];
+for (let i = 0; i < 18; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  p.style.cssText = `left:${Math.random()*100}%;background:${colors[i%4]};width:${6+Math.random()*6}px;height:${9+Math.random()*8}px;animation-duration:${6+Math.random()*9}s;animation-delay:${Math.random()*12}s;`;
+  pe.appendChild(p);
+}
+
+atualizarCounter();
+</script>
+</body>
+</html>

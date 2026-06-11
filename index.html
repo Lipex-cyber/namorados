@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Felipe & Mariana — Nossos Lugares</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose: #C9748A;
+    --rose-light: #F5E6EA;
+    --rose-deep: #9B4E63;
+    --blush: #F9EFF2;
+    --gold: #C8965A;
+    --text: #2C1A22;
+    --text-muted: #7A5A65;
+    --white: #FDFAF9;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--white);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 2rem;
+    position: relative;
+    background: var(--blush);
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(201,116,138,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .petals-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .petal {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    background: var(--rose);
+    border-radius: 50% 0 50% 0;
+    opacity: 0;
+    animation: fall linear infinite;
+  }
+
+  @keyframes fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 0.6; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  .hero-eyebrow {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 1.2rem;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--rose-deep);
+  }
+
+  .hero-subtitle {
+    font-size: 1rem;
+    font-weight: 300;
+    color: var(--text-muted);
+    max-width: 380px;
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-heart {
+    font-size: 1.4rem;
+    animation: pulse 2s ease-in-out infinite;
+    display: block;
+    margin-bottom: 2.5rem;
+    color: var(--rose);
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  .scroll-hint::after {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--rose), transparent);
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(6px); }
+  }
+
+  /* COUNTER */
+  .counter-section {
+    background: var(--white);
+    padding: 4rem 2rem;
+    text-align: center;
+    border-bottom: 1px solid var(--rose-light);
+  }
+
+  .counter-label {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 1rem;
+  }
+
+  .counter-display {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--text);
+    font-weight: 400;
+  }
+
+  .counter-units {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 1.5rem;
+  }
+
+  .unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .unit-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem;
+    font-weight: 400;
+    color: var(--rose-deep);
+  }
+
+  .unit-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* MAP SECTION */
+  .map-section {
+    padding: 5rem 2rem;
+    background: var(--blush);
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .section-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.8rem;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .section-title em {
+    font-style: italic;
+    color: var(--rose-deep);
+  }
+
+  .map-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(155, 78, 99, 0.15);
+    border: 1px solid rgba(201,116,138,0.2);
+  }
+
+  #map {
+    height: 520px;
+    width: 100%;
+  }
+
+  /* custom leaflet popup */
+  .leaflet-popup-content-wrapper {
+    border-radius: 14px !important;
+    box-shadow: 0 8px 30px rgba(155,78,99,0.2) !important;
+    border: 1px solid rgba(201,116,138,0.3) !important;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  .leaflet-popup-content {
+    margin: 0 !important;
+    width: 220px !important;
+  }
+
+  .leaflet-popup-tip {
+    background: white !important;
+  }
+
+  .popup-inner {
+    padding: 1rem 1.1rem;
+  }
+
+  .popup-number {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 4px;
+  }
+
+  .popup-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .popup-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* PLACES LIST */
+  .places-section {
+    padding: 5rem 2rem;
+    background: var(--white);
+  }
+
+  .places-grid {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1.2rem;
+  }
+
+  .place-card {
+    background: var(--blush);
+    border: 1px solid rgba(201,116,138,0.2);
+    border-radius: 18px;
+    padding: 1.75rem 1.25rem;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .place-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 40px rgba(155, 78, 99, 0.18);
+    border-color: rgba(201,116,138,0.5);
+  }
+
+  .place-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--rose-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .place-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .place-location {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rose);
+  }
+
+  .place-hint {
+    font-size: 11px;
+    color: rgba(201,116,138,0.6);
+    margin-top: 0.25rem;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(44, 26, 34, 0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--white);
+    border-radius: 24px;
+    max-width: 480px;
+    width: 100%;
+    overflow: hidden;
+    animation: modalIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+
+  @keyframes modalIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+
+  .modal-photo {
+    width: 100%;
+    height: 280px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .modal-body {
+    padding: 1.75rem;
+  }
+
+  .modal-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 0.4rem;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+
+  .modal-message {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.75;
+    font-style: italic;
+    border-left: 2px solid var(--rose-light);
+    padding-left: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .modal-story {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-close {
+    background: var(--rose-light);
+    border: none;
+    border-radius: 50px;
+    padding: 0.6rem 1.5rem;
+    font-size: 0.85rem;
+    color: var(--rose-deep);
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: background 0.2s;
+  }
+
+  .modal-close:hover {
+    background: rgba(201,116,138,0.25);
+  }
+
+  .modal-close-x {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.9);
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .modal-close-x:hover {
+    background: white;
+    color: var(--text);
+  }
+
+  /* FOOTER */
+  .footer {
+    background: var(--text);
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    padding: 3rem 2rem;
+  }
+
+  .footer-names {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-style: italic;
+    color: var(--rose-light);
+    margin-bottom: 0.5rem;
+  }
+
+  .footer-sub {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .hero-game-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 50px;
+    border: 1.5px solid var(--rose);
+    background: transparent;
+    color: var(--rose-deep);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    cursor: pointer;
+    margin-bottom: 2.5rem;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.15s;
+    box-shadow: 0 2px 16px rgba(201,116,138,0.12);
+  }
+
+  .hero-game-btn:hover {
+    background: var(--rose);
+    color: #fff;
+    box-shadow: 0 6px 24px rgba(201,116,138,0.35);
+    transform: translateY(-2px);
+  }
+
+  .hero-game-btn-icon {
+    font-size: 15px;
+  }
+
+  @media (max-width: 600px) {
+    .counter-units { gap: 1.2rem; }
+    .unit-number { font-size: 2rem; }
+    #map { height: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="petals-container" id="petals"></div>
+  <p class="hero-eyebrow">Dia dos Namorados 2025</p>
+  <h1 class="hero-title">Felipe<br><em>&amp; Mariana</em></h1>
+  <p class="hero-subtitle">Cada lugar que pisamos juntos ficou marcado para sempre na nossa história.</p>
+  <span class="hero-heart">♥</span>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:2.5rem;">
+    <a href="game.html" class="hero-game-btn" style="margin-bottom:0;">
+      <span class="hero-game-btn-icon">🎮</span>
+      jogar o labirinto do amor
+    </a>
+    <a href="filmes.html" class="hero-game-btn" style="margin-bottom:0;">
+      <span class="hero-game-btn-icon">🎬</span>
+      sortear filme da noite
+    </a>
+  </div>
+  <div class="scroll-hint">nossa história</div>
+</section>
+
+<!-- COUNTER -->
+<section class="counter-section">
+  <p class="counter-label">Juntos há</p>
+  <div class="counter-units">
+    <div class="unit">
+      <span class="unit-number" id="cnt-anos">0</span>
+      <span class="unit-label">anos</span>
+    </div>
+    <div class="unit">
+      <span class="unit-number" id="cnt-meses">0</span>
+      <span class="unit-label">meses</span>
+    </div>
+    <div class="unit">
+      <span class="unit-number" id="cnt-dias">0</span>
+      <span class="unit-label">dias</span>
+    </div>
+    <div class="unit">
+      <span class="unit-number" id="cnt-horas">0</span>
+      <span class="unit-label">horas</span>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section class="map-section">
+  <div class="section-header">
+    <p class="section-eyebrow">Os lugares que nos viram</p>
+    <h2 class="section-title">Nosso <em>mapa do amor</em></h2>
+  </div>
+  <div class="map-wrapper">
+    <div id="map"></div>
+  </div>
+</section>
+
+<!-- PLACES -->
+<section class="places-section">
+  <div class="section-header">
+    <p class="section-eyebrow">Cada detalhe importa</p>
+    <h2 class="section-title"><em>Nossas histórias</em></h2>
+  </div>
+  <div class="places-grid" id="places-grid"></div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <p class="footer-names">Felipe &amp; Mariana</p>
+  <p class="footer-sub">Com amor, para sempre ♥</p>
+</footer>
+
+<script>
+// Cria pétalas caindo
+const petalsEl = document.getElementById('petals');
+const colors = ['#C9748A','#E8A0B0','#D4849A','#F2C4CF'];
+for (let i = 0; i < 22; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  p.style.cssText = `left:${Math.random()*100}%;top:-10px;background:${colors[i%colors.length]};opacity:${0.3+Math.random()*0.4};animation-duration:${5+Math.random()*8}s;animation-delay:${Math.random()*10}s;transform:rotate(${Math.random()*360}deg) scale(${0.6+Math.random()});width:${6+Math.random()*6}px;height:${9+Math.random()*8}px;`;
+  petalsEl.appendChild(p);
+}
+
+// Contador — altere START_DATE para a data do relacionamento
+const START_DATE = new Date('2021-09-26T00:00:00');
+function updateCounter() {
+  const now = new Date();
+
+  // Anos e meses exatos usando datas reais
+  let anos = now.getFullYear() - START_DATE.getFullYear();
+  let meses = now.getMonth() - START_DATE.getMonth();
+  if (meses < 0) { anos--; meses += 12; }
+
+  // Data no mesmo dia/mês do aniversário neste mês
+  const inicioDoMesAtual = new Date(now.getFullYear(), now.getMonth(), START_DATE.getDate());
+  let diasBase;
+  if (now < inicioDoMesAtual) {
+    // Ainda não chegou no dia do aniversário deste mês
+    meses--;
+    if (meses < 0) { anos--; meses = 11; }
+    const inicioMesAnterior = new Date(now.getFullYear(), now.getMonth() - 1, START_DATE.getDate());
+    diasBase = Math.floor((now - inicioMesAnterior) / (24*3600*1000));
+  } else {
+    diasBase = Math.floor((now - inicioDoMesAtual) / (24*3600*1000));
+  }
+
+  // Horas restantes no dia atual
+  const horas = now.getHours();
+
+  document.getElementById('cnt-anos').textContent = anos;
+  document.getElementById('cnt-meses').textContent = meses;
+  document.getElementById('cnt-dias').textContent = diasBase;
+  document.getElementById('cnt-horas').textContent = horas;
+}
+updateCounter();
+setInterval(updateCounter, 60000);
+
+// Lugares
+const places = [
+  {
+    id: 1,
+    name: 'Escadaria do Fórum',
+    city: 'Sapucaia do Sul, RS',
+    story: 'Nosso primeiro beijo — o momento que mudou tudo.',
+    icon: '💋',
+    lat: -29.8294,
+    lng: -51.1497,
+    photo: 'images/1.jpeg'
+  },
+  {
+    id: 2,
+    name: 'Shopping São Leo',
+    city: 'São Leopoldo, RS',
+    story: 'Nossos primeiros cinemas e saídas sem carro — aventuras simples e inesquecíveis.',
+    icon: '🎬',
+    lat: -29.7599,
+    lng: -51.1467,
+    photo: 'images/2.jpeg'
+  },
+  {
+    id: 3,
+    name: 'Praia da Ferrugem',
+    city: 'Santa Catarina',
+    story: 'Nossa praia dos sonhos. Areia, mar e nós dois.',
+    icon: '🌊',
+    lat: -27.9203,
+    lng: -48.6244,
+    photo: 'images/3.jpeg'
+  },
+  {
+    id: 4,
+    name: 'Haka Pub',
+    city: 'São Leopoldo, RS',
+    story: 'O dia em que consegui registrar exatamente como sempre te vejo — radiante e feliz.',
+    icon: '✨',
+    lat: -29.7576,
+    lng: -51.1492,
+    photo: 'images/4.jpeg'
+  },
+  {
+    id: 5,
+    name: 'Barra de Imbé',
+    city: 'Imbé, RS',
+    story: 'O dia que dormimos no carro — mas que eu acredito que podemos contar como o dia que vivemos de verdade.',
+    icon: '🌅',
+    lat: -29.9783,
+    lng: -50.1234,
+    photo: 'images/5.jpeg'
+  }
+];
+
+// Mapa
+const map = L.map('map', { zoomControl: true, scrollWheelZoom: false });
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap © CARTO',
+  maxZoom: 19
+}).addTo(map);
+
+const markerIcon = (num) => L.divIcon({
+  className: '',
+  html: `<div style="width:36px;height:36px;border-radius:50% 50% 50% 0;background:#C9748A;border:3px solid white;box-shadow:0 4px 12px rgba(155,78,99,0.35);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:14px;color:white;font-weight:500;transform:rotate(-45deg)"><span style="transform:rotate(45deg)">${num}</span></div>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 36],
+  popupAnchor: [0, -38]
+});
+
+const bounds = [];
+places.forEach(p => {
+  bounds.push([p.lat, p.lng]);
+  const marker = L.marker([p.lat, p.lng], { icon: markerIcon(p.id) }).addTo(map);
+  marker.bindPopup(`<div class="popup-inner"><p class="popup-number">Lugar ${p.id}</p><p class="popup-title">${p.name}</p><p class="popup-desc">${p.story}</p></div>`);
+});
+map.fitBounds(bounds, { padding: [50, 50] });
+
+// Mensagens carinhosas para cada lugar
+const messages = [
+  'Foi aqui que tudo começou — o instante em que nossos lábios se encontraram pela primeira vez e eu soube que você seria a pessoa mais especial da minha vida. Cada vez que passo por aqui, meu coração acelera do mesmo jeito que acelerou naquele dia.',
+  'Nossas primeiras aventuras juntos — cinema, risadas, mãos dadas sem precisar de carro nem de nada além de nós dois. Foi aqui que aprendi que a melhor companhia do mundo é a sua.',
+  'A nossa praia dos sonhos. A areia, o vento do sul, o cheiro do mar e você do meu lado. Esse lugar guarda um dos momentos mais lindos que já vivi, e sempre que fechar os olhos vou te ver aqui, radiante e sorrindo.',
+  'Consegui fotografar você exatamente como sempre te vejo: com aquela luz nos olhos, aquele sorriso que ilumina tudo ao redor. Essa foto é o retrato de como você é para mim — todos os dias, sem exceção.',
+  'Dormimos no carro, sem hotel, sem plano — e foi perfeito. Porque com você até o improviso vira memória preciosa. Esse dia me provou que o que importa não é o lugar, é quem está do seu lado.'
+];
+
+// Cards fechados — só ícone, nome e cidade
+const grid = document.getElementById('places-grid');
+places.forEach((p, i) => {
+  const card = document.createElement('div');
+  card.className = 'place-card';
+  card.innerHTML = `
+    <div class="place-icon">${p.icon}</div>
+    <h3 class="place-name">${p.name}</h3>
+    <p class="place-location">${p.city}</p>
+    <p class="place-hint">toque para ver ♥</p>
+  `;
+  grid.appendChild(card);
+  card.addEventListener('mouseenter', () => map.setView([p.lat, p.lng], 14, {animate: true}));
+  card.addEventListener('click', () => openModal(p, messages[i]));
+});
+
+// Modal overlay
+const overlay = document.createElement('div');
+overlay.className = 'modal-overlay';
+overlay.innerHTML = `
+  <div class="modal-box" id="modal-box">
+    <button class="modal-close-x" id="modal-close-x" aria-label="Fechar">✕</button>
+    <img class="modal-photo" id="modal-photo" src="" alt="">
+    <div class="modal-body">
+      <p class="modal-eyebrow" id="modal-eyebrow"></p>
+      <h2 class="modal-title" id="modal-title"></h2>
+      <p class="modal-message" id="modal-message"></p>
+      <p class="modal-story" id="modal-story"></p>
+      <button class="modal-close" id="modal-close">fechar ♥</button>
+    </div>
+  </div>
+`;
+document.body.appendChild(overlay);
+
+function openModal(p, msg) {
+  document.getElementById('modal-photo').src = p.photo;
+  document.getElementById('modal-photo').alt = 'Foto de ' + p.name;
+  document.getElementById('modal-eyebrow').textContent = p.city;
+  document.getElementById('modal-title').textContent = p.name;
+  document.getElementById('modal-message').textContent = msg;
+  document.getElementById('modal-story').textContent = p.story;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal-close-x').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+</script>
+</body>
+</html>

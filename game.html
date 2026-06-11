@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Labirinto do Amor — Felipe & Mariana</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose: #C9748A;
+    --rose-light: #F5E6EA;
+    --rose-deep: #9B4E63;
+    --blush: #F9EFF2;
+    --font-sans: 'Inter', sans-serif;
+    --font-serif: 'Playfair Display', serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--blush);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+    padding: 12px;
+    gap: 0;
+  }
+
+  .back-btn {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 50px;
+    border: 1px solid rgba(201,116,138,0.4);
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(6px);
+    color: var(--rose-deep);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+    z-index: 10;
+  }
+  .back-btn:hover { background: white; box-shadow: 0 4px 16px rgba(201,116,138,0.2); }
+
+  #gWrap {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(201,116,138,0.25);
+    background: #FDE8EF;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    /* size is set by JS to fit viewport */
+  }
+
+  #gCanvas { display: block; }
+
+  #gBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #fff;
+    border-top: 0.5px solid rgba(201,116,138,0.2);
+    font-size: 12px;
+    color: #7A5A65;
+    font-family: var(--font-sans);
+    flex-shrink: 0;
+  }
+  #gBar span { font-weight: 500; color: var(--rose); }
+  #gBtn {
+    font-size: 11px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    border: 0.5px solid rgba(201,116,138,0.4);
+    background: transparent;
+    color: var(--rose-deep);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+  }
+  #gBtn:hover { background: #F5E6EA; }
+</style>
+</head>
+<body>
+
+<a href="index.html" class="back-btn">← voltar</a>
+
+<div id="gWrap">
+  <canvas id="gCanvas"></canvas>
+  <div id="gBar">
+    <span id="gMsg">Use ← → ↑ ↓ para levar a Mariana até o Felipe ♥</span>
+    <button id="gBtn">reiniciar</button>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('gCanvas');
+const cx = cv.getContext('2d');
+const wrap = document.getElementById('gWrap');
+
+const COLS=17, ROWS=11;
+let TILE, W, H;
+
+const BAR_H = 38; // height of #gBar
+
+function resize() {
+  const maxW = window.innerWidth - 24;
+  const maxH = window.innerHeight - 24 - BAR_H;
+
+  // fit maintaining aspect ratio (17:11)
+  let tileByW = Math.floor(maxW / COLS);
+  let tileByH = Math.floor(maxH / ROWS);
+  TILE = Math.min(tileByW, tileByH, 48); // cap at 48 for aesthetics
+  if (TILE < 20) TILE = 20;
+
+  W = COLS * TILE;
+  H = ROWS * TILE;
+
+  cv.width = W;
+  cv.height = H;
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  wrap.style.width = W + 'px';
+}
+
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+const ROSE='#C9748A', RLIGHT='#F5E6EA', RDEEP='#9B4E63';
+const WALL='#E87FA0', WALLD='#D4537E', FLOOR='#FFF0F6';
+
+const MAP = [
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1],
+  [1,0,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1],
+  [1,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1],
+  [1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,1,1],
+  [1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1],
+  [1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1],
+  [1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1],
+  [1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,0,1],
+  [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+
+let player={x:1,y:1};
+const GOAL={x:15,y:9};
+let state='playing', tick=0, cooldown=0, winT=0, particles=[];
+
+function reset(){
+  player={x:1,y:1}; state='playing'; tick=0; cooldown=0; winT=0; particles=[];
+  document.getElementById('gMsg').textContent='Use ← → ↑ ↓ para levar a Mariana até o Felipe ♥';
+}
+
+const keys={};
+document.addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup',e=>{ keys[e.key]=false; });
+
+let tStart=null;
+cv.addEventListener('touchstart',e=>{ tStart={x:e.touches[0].clientX,y:e.touches[0].clientY}; e.preventDefault(); },{passive:false});
+cv.addEventListener('touchend',e=>{
+  if(!tStart) return;
+  const dx=e.changedTouches[0].clientX-tStart.x, dy=e.changedTouches[0].clientY-tStart.y;
+  if(Math.abs(dx)>Math.abs(dy)){ if(dx>12) keys['ArrowRight']=true; else keys['ArrowLeft']=true; }
+  else{ if(dy>12) keys['ArrowDown']=true; else keys['ArrowUp']=true; }
+  setTimeout(()=>{ keys['ArrowRight']=keys['ArrowLeft']=keys['ArrowUp']=keys['ArrowDown']=false; },80);
+  tStart=null; e.preventDefault();
+},{passive:false});
+
+document.getElementById('gBtn').addEventListener('click', reset);
+
+function heart(hx,hy,sz,col,alpha=1){
+  cx.save(); cx.globalAlpha=alpha; cx.fillStyle=col;
+  cx.beginPath();
+  cx.moveTo(hx,hy+sz*0.3);
+  cx.bezierCurveTo(hx,hy-sz*0.1,hx-sz*0.6,hy-sz*0.5,hx-sz*0.6,hy-sz*0.1);
+  cx.bezierCurveTo(hx-sz*0.6,hy+sz*0.4,hx,hy+sz*0.7,hx,hy+sz*0.9);
+  cx.bezierCurveTo(hx,hy+sz*0.7,hx+sz*0.6,hy+sz*0.4,hx+sz*0.6,hy-sz*0.1);
+  cx.bezierCurveTo(hx+sz*0.6,hy-sz*0.5,hx,hy-sz*0.1,hx,hy+sz*0.3);
+  cx.fill(); cx.restore();
+}
+
+function drawWall(wx,wy){
+  cx.fillStyle=WALL;
+  cx.beginPath(); cx.roundRect(wx*TILE+1,wy*TILE+1,TILE-2,TILE-2,4); cx.fill();
+  cx.fillStyle='rgba(255,255,255,0.25)';
+  cx.beginPath(); cx.roundRect(wx*TILE+3,wy*TILE+3,TILE-6,6,3); cx.fill();
+  if((wx+wy*3)%7===0){
+    heart(wx*TILE+TILE/2, wy*TILE+TILE/2, 6, WALLD, 0.5);
+  }
+}
+
+function girl(gx,gy,bounce){
+  const sc=TILE/40;
+  const b=bounce? Math.sin(tick*0.25)*2*sc:0;
+  const px=gx*TILE+TILE/2, py=gy*TILE+TILE-4*sc+b;
+  cx.save(); cx.translate(px,py); cx.scale(sc,sc);
+  cx.fillStyle='rgba(201,116,138,0.15)'; cx.beginPath(); cx.ellipse(0,4,9,3,0,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#E87FA0';
+  cx.beginPath(); cx.moveTo(-9,0); cx.lineTo(9,0); cx.lineTo(12,18); cx.lineTo(-12,18); cx.closePath(); cx.fill();
+  cx.fillStyle='rgba(255,255,255,0.2)';
+  cx.beginPath(); cx.moveTo(-3,1); cx.lineTo(1,1); cx.lineTo(-1,14); cx.lineTo(-5,14); cx.closePath(); cx.fill();
+  cx.fillStyle=ROSE;
+  cx.beginPath(); cx.moveTo(-4,3); cx.lineTo(-1,6); cx.lineTo(-4,9); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.moveTo(4,3); cx.lineTo(1,6); cx.lineTo(4,9); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.arc(0,6,1.5,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#F5C9B0'; cx.fillRect(-4,-4,8,6);
+  cx.beginPath(); cx.arc(0,-12,8,0,Math.PI*2); cx.fillStyle='#F5C9B0'; cx.fill();
+  cx.fillStyle='#4A2910';
+  cx.beginPath(); cx.arc(0,-12,8,Math.PI*0.75,Math.PI*2.25); cx.fill();
+  cx.fillRect(-8,-17,16,6);
+  cx.beginPath(); cx.ellipse(-7,-13,3,7,0.3,0,Math.PI*2); cx.fill();
+  cx.beginPath(); cx.ellipse(7,-13,3,7,-0.3,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#E87FA0';
+  cx.beginPath(); cx.moveTo(-10,-17); cx.lineTo(-6,-13); cx.lineTo(-10,-9); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.moveTo(-2,-17); cx.lineTo(-6,-13); cx.lineTo(-2,-9); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.arc(-6,-13,1.5,0,Math.PI*2); cx.fill();
+  cx.fillStyle='rgba(232,127,160,0.4)';
+  cx.beginPath(); cx.ellipse(-4,-11,2.5,1.5,0,0,Math.PI*2); cx.fill();
+  cx.beginPath(); cx.ellipse(4,-11,2.5,1.5,0,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#2C1A22';
+  cx.beginPath(); cx.arc(-3,-13,1.5,0,Math.PI*2); cx.fill();
+  cx.beginPath(); cx.arc(3,-13,1.5,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#fff';
+  cx.beginPath(); cx.arc(-2.3,-13.5,0.5,0,Math.PI*2); cx.fill();
+  cx.beginPath(); cx.arc(3.7,-13.5,0.5,0,Math.PI*2); cx.fill();
+  cx.strokeStyle=ROSE; cx.lineWidth=1.5;
+  cx.beginPath(); cx.arc(0,-9.5,2.5,0.1,Math.PI-0.1); cx.stroke();
+  cx.fillStyle='#F5C9B0'; cx.fillRect(-5,18,4,7); cx.fillRect(1,18,4,7);
+  cx.fillStyle=ROSE; cx.beginPath(); cx.roundRect(-6,23,5,4,2); cx.fill();
+  cx.beginPath(); cx.roundRect(0,23,5,4,2); cx.fill();
+  cx.restore();
+}
+
+function boy(bx,by){
+  const sc=TILE/40;
+  const px=bx*TILE+TILE/2, py=by*TILE+TILE-4*sc;
+  cx.save(); cx.translate(px,py); cx.scale(sc,sc);
+  cx.fillStyle='rgba(83,74,183,0.15)'; cx.beginPath(); cx.ellipse(0,4,9,3,0,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#534AB7'; cx.beginPath(); cx.roundRect(-7,2,14,14,2); cx.fill();
+  cx.fillStyle=ROSE; cx.beginPath(); cx.roundRect(-7,-6,14,10,3); cx.fill();
+  cx.fillStyle='#fff';
+  cx.beginPath(); cx.moveTo(-2,-6); cx.lineTo(0,-3); cx.lineTo(2,-6); cx.closePath(); cx.fill();
+  cx.save(); cx.translate(10,-1);
+  cx.fillStyle='#5DCAA5'; cx.fillRect(-1,-7,2,9);
+  cx.fillStyle='#F9C9D4'; cx.beginPath(); cx.arc(-3,-7,3,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#FAE76A'; cx.beginPath(); cx.arc(0,-9,3,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#F7B8C8'; cx.beginPath(); cx.arc(3,-7,3,0,Math.PI*2); cx.fill();
+  cx.restore();
+  cx.fillStyle='#F5C9B0'; cx.beginPath(); cx.arc(0,-13,8,0,Math.PI*2); cx.fill();
+  cx.fillStyle='#3B2510';
+  cx.beginPath(); cx.arc(0,-16,8,Math.PI,0); cx.fill();
+  cx.fillRect(-8,-18,16,5);
+  cx.fillStyle='rgba(201,116,138,0.35)';
+  cx.beginPath(); cx.ellipse(-4,-11,2.5,1.5,0,0,Math.PI*2); cx.fill();
+  cx.beginPath(); cx.ellipse(4,-11,2.5,1.5,0,0,Math.PI*2); cx.fill();
+  cx.strokeStyle='#2C1A22'; cx.lineWidth=1.8;
+  cx.beginPath(); cx.arc(-3,-13,1.8,Math.PI,0); cx.stroke();
+  cx.beginPath(); cx.arc(3,-13,1.8,Math.PI,0); cx.stroke();
+  cx.strokeStyle=RDEEP; cx.lineWidth=2;
+  cx.beginPath(); cx.arc(0,-9,3,0.1,Math.PI-0.1); cx.stroke();
+  cx.fillStyle='#534AB7'; cx.fillRect(-6,16,5,8); cx.fillRect(1,16,5,8);
+  cx.fillStyle='#2C2C2A'; cx.beginPath(); cx.roundRect(-7,22,6,4,2); cx.fill();
+  cx.beginPath(); cx.roundRect(0,22,6,4,2); cx.fill();
+  cx.restore();
+}
+
+function spawnParticles(px,py){
+  for(let i=0;i<50;i++){
+    const a=Math.random()*Math.PI*2, spd=1.5+Math.random()*4;
+    particles.push({x:px,y:py,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-2,life:1,decay:0.012+Math.random()*0.018,sz:4+Math.random()*10,col:[ROSE,'#F4C0D1',RDEEP,'#E8A0B0','#FAE76A'][Math.floor(Math.random()*5)]});
+  }
+}
+
+function drawWin(){
+  winT++;
+  const al=Math.min(winT/25,1);
+  cx.save(); cx.globalAlpha=al*0.9; cx.fillStyle='#FFF0F6'; cx.fillRect(0,0,W,H); cx.restore();
+  const pulse=1+Math.sin(winT*0.07)*0.1;
+  cx.save(); cx.translate(W/2,H/2-45); cx.scale(pulse,pulse);
+  heart(0,0,65,'#E87FA0',al);
+  cx.restore();
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI*2/8+winT*0.03, r=85+Math.sin(winT*0.05+i)*8;
+    heart(W/2+Math.cos(a)*r, H/2-45+Math.sin(a)*r, 8, RDEEP, al*0.6);
+  }
+  if(winT>18){
+    const ta=Math.min((winT-18)/20,1)*al;
+    cx.save(); cx.globalAlpha=ta;
+    cx.fillStyle=RDEEP; cx.font=`500 ${Math.round(W/12)}px var(--font-serif,Georgia,serif)`;
+    cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText('Te amo',W/2,H/2+18);
+    cx.font=`400 ${Math.round(W/46)}px var(--font-sans,sans-serif)`; cx.fillStyle=ROSE;
+    cx.fillText('Mariana ♥ Felipe — para sempre',W/2,H/2+50);
+    cx.restore();
+  }
+}
+
+let raf;
+function loop(){
+  cancelAnimationFrame(raf);
+  tick++;
+  cx.clearRect(0,0,W,H);
+
+  cx.fillStyle=FLOOR; cx.fillRect(0,0,W,H);
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(MAP[r][c]===0){
+      cx.fillStyle=(c+r)%2===0?'#FFF0F6':'#FCE8F0';
+      cx.fillRect(c*TILE,r*TILE,TILE,TILE);
+    }
+  }
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(MAP[r][c]===1) drawWall(c,r);
+  }
+
+  const glow=Math.sin(tick*0.07)*3;
+  heart(GOAL.x*TILE+TILE/2, GOAL.y*TILE-10+glow, 12, ROSE, 0.8);
+
+  if(state==='win'){
+    boy(GOAL.x,GOAL.y);
+    girl(GOAL.x-1,GOAL.y,false);
+    for(let p of particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.07; p.life-=p.decay; }
+    particles=particles.filter(p=>p.life>0);
+    for(let p of particles) heart(p.x,p.y,p.sz,p.col,p.life);
+    drawWin();
+    raf=requestAnimationFrame(loop); return;
+  }
+
+  boy(GOAL.x,GOAL.y);
+
+  if(cooldown>0) cooldown--;
+  if(cooldown===0){
+    let nx=player.x, ny=player.y, moved=false;
+    if(keys['ArrowRight']){nx++;moved=true;}
+    else if(keys['ArrowLeft']){nx--;moved=true;}
+    else if(keys['ArrowUp']){ny--;moved=true;}
+    else if(keys['ArrowDown']){ny++;moved=true;}
+    if(moved && MAP[ny] && MAP[ny][nx]===0){
+      player.x=nx; player.y=ny; cooldown=7;
+    } else if(moved){ cooldown=4; }
+  }
+
+  if(player.x===GOAL.x && player.y===GOAL.y){
+    state='win';
+    document.getElementById('gMsg').textContent='Eles se encontraram! ♥';
+    spawnParticles(GOAL.x*TILE+TILE/2, GOAL.y*TILE+TILE/2);
+    raf=requestAnimationFrame(loop); return;
+  }
+
+  girl(player.x,player.y,true);
+  for(let p of particles) heart(p.x,p.y,p.sz,p.col,p.life);
+
+  raf=requestAnimationFrame(loop);
+}
+
+reset(); loop();
+</script>
+</body>
+</html>
